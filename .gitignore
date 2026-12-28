@@ -1,0 +1,5 @@
+/gemini-router-proxy
+/dist/
+/config.yaml
+*.env
+state.json

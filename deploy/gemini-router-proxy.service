@@ -1,0 +1,29 @@
+[Unit]
+Description=Gemini Router Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/gemini-router-proxy -config /etc/gemini-router-proxy/config.yaml
+# Holds PROXY_API_KEY, PROXY_ADMIN_KEY and GEMINI_KEY_*. Mode 0600, owner root.
+EnvironmentFile=/etc/gemini-router-proxy/env
+# Creates /var/lib/gemini-router-proxy and sets STATE_DIRECTORY.
+StateDirectory=gemini-router-proxy
+StateDirectoryMode=0700
+DynamicUser=yes
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

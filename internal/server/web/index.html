@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini Router Proxy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Gemini Router Proxy</h1>
+  <button id="sign-out" class="link" hidden>Forget key</button>
+</header>
+<main>
+  <form id="sign-in">
+    <label for="key">Admin key, or an API key if no admin key is set</label>
+    <div class="row">
+      <input id="key" type="password" autocomplete="off" required>
+      <button type="submit">Open</button>
+    </div>
+    <p class="hint">Kept in this browser tab only.</p>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="content" hidden>
+    <section>
+      <div class="title">
+        <h2>Models</h2>
+        <span class="row">
+          <button id="reset" class="link" type="button">Use config file values</button>
+          <button id="save" type="button" disabled>Save</button>
+        </span>
+      </div>
+      <p class="hint" id="settings-note"></p>
+      <div id="routes"></div>
+    </section>
+    <section>
+      <h2>Since start</h2>
+      <dl id="totals"></dl>
+    </section>
+    <section>
+      <h2>Projects by model</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Model</th><th>Project</th><th>State</th><th class="num">OK</th><th class="num">Errors</th><th class="num">Avg first byte</th><th>Last error</th></tr></thead>
+        <tbody id="pairs"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Recent requests</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Requested</th><th>Answered by</th><th>Result</th><th class="num">Attempts</th><th class="num">First byte</th><th class="num">Total</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

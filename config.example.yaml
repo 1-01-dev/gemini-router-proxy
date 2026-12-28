@@ -1,0 +1,93 @@
+# gemini-router-proxy configuration. Copy to config.yaml.
+# ${NAME} is replaced with an environment variable. If you write keys here
+# instead, the file must have mode 0600 or the service refuses to start.
+
+listen: 127.0.0.1:8787
+
+# Keys your clients send. At least 16 characters: openssl rand -hex 32
+api_keys:
+  - ${PROXY_API_KEY}
+
+# Optional separate key for the status page and settings.
+admin_key: ${PROXY_ADMIN_KEY}
+
+# Keeps model switches and cooldowns across restarts.
+state_file: ${STATE_DIRECTORY}/state.json
+
+# One entry per Google Cloud project. A project without a key is skipped.
+projects:
+  project-1: { api_key: "${GEMINI_KEY_1}" }
+  project-2: { api_key: "${GEMINI_KEY_2}" }
+  project-3: { api_key: "${GEMINI_KEY_3}" }
+
+# Whole request, including fallbacks and the streamed answer.
+request_timeout_seconds: 300
+# One streaming attempt until its first chunk.
+attempt_timeout_seconds: 60
+# If nothing arrived after this long, the next model starts in parallel and the
+# first answer wins. 0 disables it.
+hedge_after_seconds: 4
+unary_hedge_after_seconds: 12
+
+# Virtual models. Upstream models are tried from top to bottom on every project
+# (or only on those in an optional `projects: [project-1]` list). `enabled` is
+# the initial state, the status page can change it.
+routes:
+  - name: gemini-routed
+    models:
+      - id: gemini-pro-latest
+        enabled: false # no free-tier quota
+      - id: gemini-3.5-flash
+      - id: gemini-3.5-flash-lite
+      - id: gemma-4-31b-it
+        last_resort: true
+        skip_features: [tools, media, json_schema, cached_content]
+        drop_thinking_config: true
+      - id: gemma-4-26b-a4b-it
+        enabled: false
+        last_resort: true
+        skip_features: [tools, media, json_schema, cached_content]
+        drop_thinking_config: true
+
+  - name: gemini-routed-tts
+    kind: tts
+    models:
+      - id: gemini-3.8-flash-tts
+      - id: gemini-3.8-flash-lite-tts
+      - id: gemini-3.1-flash-tts-preview
+
+  - name: gemini-routed-stt
+    kind: stt
+    unary_hedge_after_seconds: 6
+    models:
+      - id: gemini-3.5-transcribe
+        audio_only: true
+      - id: gemini-transcribe-1
+        audio_only: true
+      - id: gemini-3.5-flash-lite
+        default_prompt: Transcribe the audio verbatim. Output only the transcript.
+
+  - name: gemini-routed-live
+    kind: live
+    models:
+      - id: gemini-4-live
+      - id: gemini-3.8-live
+      - id: gemini-3.1-flash-live-preview
+      - id: gemini-2.5-flash-native-audio-latest
+
+# Other options and their defaults:
+# max_hedges: 1                            # parallel attempts per request
+# max_attempts_per_project: 0              # extra retries on the same project
+# max_attempts_per_request: 0              # 0 = no cap
+# unary_attempt_timeout_seconds: 180       # one non-streaming attempt
+# stream_idle_timeout_seconds: 90          # silence inside an open stream
+# default_cooldown_seconds: 60             # 429 without a retry hint, grows
+# server_failure_cooldown_seconds: 30      # 5xx and timeouts, grows
+# max_cooldown_seconds: 1800               # limit for growing cooldowns
+# auth_failure_cooldown_seconds: 3600
+# permanent_failure_cooldown_seconds: 86400
+# model_failure_threshold: 2               # overload signals before demotion
+# model_cooldown_seconds: 60               # first demotion, doubles
+# model_max_cooldown_seconds: 900
+# history_size: 256
+# max_body_mb: 32
