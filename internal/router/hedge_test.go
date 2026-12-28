@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,10 +80,15 @@ func readAll(t *testing.T, e *Engine, body string) (text, model string) {
 func TestHedgeAnswersWhilePrimaryHangsAndDemotesModel(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
+	var liteCalls atomic.Int32
 	m := newMockGemini(t, func(call upstreamCall, w http.ResponseWriter, r *http.Request) {
 		if call.Model == "flash" {
 			hang(r)
 			return
+		}
+		if liteCalls.Add(1) == 3 {
+			// Slow enough for a hedge, which must not go to the demoted model.
+			time.Sleep(150 * time.Millisecond)
 		}
 		writeSSE(w, "lite")
 	})
@@ -107,7 +113,7 @@ func TestHedgeAnswersWhilePrimaryHangsAndDemotesModel(t *testing.T) {
 		t.Fatalf("flash calls = %d, want 2 before demotion", flash)
 	}
 	snap := e.Snapshot()
-	if snap.Totals.HedgeWins != 2 || snap.Totals.Failures != 0 || snap.Routes[0].Models[0].DemotedSeconds != 60 {
+	if snap.Totals.Hedges != 3 || snap.Totals.Failures != 0 || snap.Routes[0].Models[0].DemotedSeconds != 60 {
 		t.Fatalf("snapshot = %+v", snap)
 	}
 	if snap.Pairs[0].Failures != 0 || snap.Pairs[0].HedgesLost != 1 || !snap.Pairs[0].Healthy {

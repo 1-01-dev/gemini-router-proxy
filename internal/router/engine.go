@@ -625,7 +625,8 @@ func (h *StreamHandle) Run(ctx context.Context, emit func(chunk []byte) error) e
 }
 
 // claim picks the next pair. With running set it picks a hedge or replacement
-// next to attempts already in flight and prefers a model that is not running.
+// next to attempts already in flight. Preference: idle models, another project of
+// a running model, overloaded models, last-resort models.
 // limited reports that max_attempts_per_request stopped the search.
 func (e *Engine) claim(sess *routingSession, running map[*candidate]context.CancelCauseFunc) (cand *candidate, limited bool) {
 	e.mu.Lock()
@@ -650,13 +651,13 @@ func (e *Engine) claim(sess *routingSession, running map[*candidate]context.Canc
 		}
 		rank := mi
 		if now.Before(e.health[model.id].demotedUntil) {
-			rank += 1000
-		}
-		if model.lastResort {
 			rank += 10000
 		}
-		if busy[model.id] {
+		if model.lastResort {
 			rank += 100000
+		}
+		if busy[model.id] {
+			rank += 1000
 		}
 		if rank >= bestRank {
 			continue
